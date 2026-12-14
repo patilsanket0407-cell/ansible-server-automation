@@ -1,0 +1,26 @@
+---
+- name: Install base packages
+  ansible.builtin.dnf:
+    name: "{{ common_packages }}"
+    state: present
+
+- name: Keep SELinux in enforcing mode
+  ansible.posix.selinux:
+    policy: targeted
+    state: enforcing
+
+- name: Enable and start firewalld and chronyd
+  ansible.builtin.service:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  loop:
+    - firewalld
+    - chronyd
+
+- name: Allow SSH through firewalld
+  ansible.posix.firewalld:
+    service: ssh
+    permanent: true
+    immediate: true
+    state: enabled

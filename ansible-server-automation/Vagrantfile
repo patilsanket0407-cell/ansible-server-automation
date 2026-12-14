@@ -1,0 +1,22 @@
+# Optional lab: creates two AlmaLinux 9 VMs (web1, db1) with one command: vagrant up
+# Works with VirtualBox or libvirt (KVM). Lab use only (insecure shared SSH key).
+Vagrant.configure("2") do |config|
+  config.vm.box = "almalinux/9"
+  config.ssh.insert_key = false
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  { "web1" => "192.168.56.11", "db1" => "192.168.56.12" }.each do |name, ip|
+    config.vm.define name do |m|
+      m.vm.hostname = name
+      m.vm.network "private_network", ip: ip
+      m.vm.provider "virtualbox" do |vb|
+        vb.memory = 1536
+        vb.cpus = 1
+      end
+      m.vm.provider "libvirt" do |lv|
+        lv.memory = 1536
+        lv.cpus = 1
+      end
+    end
+  end
+end

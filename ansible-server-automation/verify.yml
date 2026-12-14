@@ -1,0 +1,54 @@
+---
+# Post-deployment checks: ansible-playbook verify.yml
+- name: Verify every server
+  hosts: all
+  tasks:
+    - name: SELinux must be enforcing
+      ansible.builtin.command: getenforce
+      register: selinux_mode
+      changed_when: false
+      failed_when: selinux_mode.stdout != "Enforcing"
+
+    - name: Gather service states
+      ansible.builtin.service_facts:
+
+    - name: Firewalld must be running
+      ansible.builtin.assert:
+        that: ansible_facts.services['firewalld.service'].state == 'running'
+        success_msg: firewalld is running
+
+- name: Verify web tier
+  hosts: web
+  tasks:
+    - name: Web page returns HTTP 200
+      ansible.builtin.uri:
+        url: "http://localhost/"
+        status_code: 200
+        return_content: true
+      register: page
+
+    - name: Web page mentions this host
+      ansible.builtin.assert:
+        that: inventory_hostname in page.content
+        success_msg: "Template rendered correctly"
+
+    - name: Web server can reach the database port
+      ansible.builtin.wait_for:
+        host: "{{ hostvars[groups['db'][0]].ansible_host }}"
+        port: 3306
+        timeout: 5
+
+- name: Verify database tier
+  hosts: db
+  tasks:
+    - name: Backup cron job exists
+      ansible.builtin.command: crontab -l
+      register: cron_out
+      changed_when: false
+      failed_when: "'mariadb nightly backup' not in cron_out.stdout"
+
+    - name: Database exists
+      ansible.builtin.command: "mysql -e 'SHOW DATABASES LIKE \"{{ db_name }}\";'"
+      register: db_out
+      changed_when: false
+      failed_when: db_name not in db_out.stdout

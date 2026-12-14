@@ -1,0 +1,8 @@
+#!/bin/bash
+# {{ ansible_managed }}
+# Nightly dump of {{ db_name }}, keeps {{ backup_retention_days }} days.
+set -euo pipefail
+STAMP=$(date +%F_%H%M)
+mysqldump --single-transaction {{ db_name }} | gzip > "{{ backup_dir }}/{{ db_name }}-${STAMP}.sql.gz"
+find "{{ backup_dir }}" -name '{{ db_name }}-*.sql.gz' -mtime +{{ backup_retention_days }} -delete
+logger -t db-backup "Backup of {{ db_name }} finished"

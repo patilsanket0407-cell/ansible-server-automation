@@ -1,0 +1,15 @@
+---
+- name: Baseline for every server
+  hosts: all
+  roles:
+    - common
+
+- name: Configure the web tier
+  hosts: web
+  roles:
+    - webserver
+
+- name: Configure the database tier
+  hosts: db
+  roles:
+    - database

@@ -1,0 +1,74 @@
+---
+- name: Install MariaDB and the Python MySQL driver
+  ansible.builtin.dnf:
+    name:
+      - mariadb-server
+      - python3-PyMySQL
+    state: present
+
+- name: Allow remote connections (listen on all interfaces)
+  ansible.builtin.template:
+    src: 99-ansible.cnf.j2
+    dest: /etc/my.cnf.d/99-ansible.cnf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart MariaDB
+
+- name: Start and enable MariaDB
+  ansible.builtin.service:
+    name: mariadb
+    state: started
+    enabled: true
+
+- name: Apply config changes now (before creating users)
+  ansible.builtin.meta: flush_handlers
+
+- name: Create the application database
+  community.mysql.mysql_db:  # noqa: fqcn[canonical]
+    name: "{{ db_name }}"
+    state: present
+    login_unix_socket: /var/lib/mysql/mysql.sock
+
+- name: Create the application user (only from the web server)
+  community.mysql.mysql_user:  # noqa: fqcn[canonical]
+    name: "{{ db_user }}"
+    password: "{{ db_password }}"
+    host: "{{ db_allowed_host }}"
+    priv: "{{ db_name }}.*:ALL"
+    state: present
+    login_unix_socket: /var/lib/mysql/mysql.sock
+  no_log: true
+
+- name: Allow MariaDB port only from the web server
+  ansible.posix.firewalld:
+    rich_rule: >-
+      rule family="ipv4" source address="{{ db_allowed_host }}"
+      port port="3306" protocol="tcp" accept
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Create the backup directory
+  ansible.builtin.file:
+    path: "{{ backup_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Install the backup script
+  ansible.builtin.template:
+    src: db-backup.sh.j2
+    dest: /usr/local/bin/db-backup.sh
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Schedule the nightly backup (cron)
+  ansible.builtin.cron:
+    name: "mariadb nightly backup"
+    minute: "{{ backup_minute }}"
+    hour: "{{ backup_hour }}"
+    user: root
+    job: /usr/local/bin/db-backup.sh

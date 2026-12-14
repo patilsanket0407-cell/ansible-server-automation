@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head><title>{{ inventory_hostname }}</title></head>
+<body style="font-family: sans-serif; max-width: 40rem; margin: 3rem auto;">
+  <h1>Hello from {{ inventory_hostname }}</h1>
+  <ul>
+    <li>OS: {{ ansible_distribution }} {{ ansible_distribution_version }}</li>
+    <li>Web server: {{ web_server }}</li>
+    <li>IP: {{ ansible_host }}</li>
+    <li>Database server: {{ groups['db'][0] }}</li>
+  </ul>
+  <p><em>Configured automatically by Ansible. Do not edit by hand.</em></p>
+</body>
+</html>

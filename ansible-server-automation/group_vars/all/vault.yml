@@ -1,0 +1,3 @@
+---
+# LAB PASSWORD ONLY. Before pushing to GitHub run:  ansible-vault encrypt group_vars/all/vault.yml
+vault_db_password: ChangeMe_Lab_123

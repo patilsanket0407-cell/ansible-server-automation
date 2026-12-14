@@ -1,0 +1,4 @@
+---
+webserver_package: httpd
+webserver_service: httpd
+webserver_docroot: /var/www/html

@@ -1,0 +1,25 @@
+---
+# Choose the web server: apache or nginx
+web_server: apache
+
+# Database
+db_name: appdb
+db_user: appuser
+db_password: "{{ vault_db_password }}"
+# Only this address may reach MariaDB (the web server)
+db_allowed_host: "{{ hostvars[groups['web'][0]].ansible_host }}"
+
+# Backups
+backup_dir: /var/backups/mariadb
+backup_retention_days: 7
+backup_hour: "2"
+backup_minute: "30"
+
+# Base packages for every host
+common_packages:
+  - vim-enhanced
+  - curl
+  - firewalld
+  - chrony
+  - python3-libselinux
+  - policycoreutils-python-utils
